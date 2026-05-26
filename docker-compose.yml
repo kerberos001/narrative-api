@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: rpg_postgres_container
+    restart: always
+    environment:
+      POSTGRES_USER: narrative_user
+      POSTGRES_PASSWORD: Password01
+      POSTGRES_DB: rpg_narrative_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./script.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  postgres_data:
