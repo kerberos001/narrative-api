@@ -8,6 +8,7 @@ class LlmResponse(BaseModel):
     narrativa: str
     contexto_resumen: str=None
     reglas_del_mundo: str=None
+    final_goal: str=None
     opciones:List[dict]
     story_milestone:List[str]=None
     npc:List[dict]=None

@@ -41,3 +41,7 @@ def get_narrative(ll_response:LlmResponse):
 @router.post("/story_milestones/")
 def get_story_milestones(player: Player):
     return service.get_story_milestones(player)
+
+@router.post("/status/")
+def get_status(player: Player):
+    return service.get_status(player)

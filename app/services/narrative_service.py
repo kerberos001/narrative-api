@@ -40,25 +40,42 @@ class NarrativeService:
             return None
     
         return player
+    
+    def get_status(self, player: PlayerShema):
+        _player:Player = self.read_repository.get_player_by_id(player.id)
+        physical_status:PhysicalStatus = self.read_repository.get_physical_status(player.id)
+        story_milestones:List[StoryMilestone] = self.get_story_milestones(player)
+        status:dict = {}
+        status["final_goal"]= _player.final_goal
+        status["money"] = _player.money
+        status["energy"] = physical_status.energy
+        status["hp"] = physical_status.hp
+        status["is_sick"] = physical_status.is_sick
+        status["story_milestone"] = story_milestones
+
+        return status
+
+
 
     def create_player(self, player:PlayerShema):
         try:
-
             physical_status = PhysicalStatusShema(
                 hp=100,
                 energy=100,
                 is_sick=False
             )
-                       
+
             player_model = Player(**player.model_dump())
             self.insert_repository.create_player(player_model)
             self.session.refresh(player_model)
 
-            llm_response = self.__init_narative(player_model.id, player, physical_status)
+            llm_response:LlmResponse = self.__init_narative(player_model.id, player, physical_status)
 
             self.__create_physical_status(player_model.id, physical_status)
             self.__create_story_milestones(player_model.id, llm_response)
             self.__llm_memory(player_model.id, llm_response)
+
+            self.update_repository.set_player_goal(player_model.id, llm_response.final_goal)
 
             self.session.commit()
             
@@ -145,21 +162,43 @@ class NarrativeService:
 
     def __npcs(self, player_id:UUID, llm_response: LlmResponse):
         
-        for npc in llm_response.npc:
-            npc_model:NPC = self.insert_repository.create_npc(NPC(
-                name= npc["name"],
-                occupation= npc["occupation"],
-                base_personality= npc["base_personality"]                
-            ))
-            self.session.refresh(npc_model)
+        if llm_response.npc is None:
+            return
 
-            self.insert_repository.create_social_relationship(SocialRelationship(
-                player_id= player_id,
-                npc_id= npc_model.id,
-                affection_level= npc["affection_level"],
-                context_notes= npc["context_notes"],
-                is_acquainted= False
-            ))
+        names:list[str] = [n["name"] for n in llm_response.npc]
+        npc_list:List[NPC] = self.read_repository.get_npc_list(names)
+        npc_dict:dict[str, NPC] = {}
+
+        if npc_list is not None:
+            npc_dict = {_npc.name:_npc for _npc in npc_list}
+
+        for npc in llm_response.npc:
+
+            if npc["name"] in npc_dict:
+
+                _npc:NPC = npc_dict[npc["name"]]
+                self.update_repository.set_social_relationship(player_id= player_id, 
+                                                               npc_id=_npc.id, 
+                                                               affection_level= npc["affection_level"], 
+                                                               context_notes= npc["context_notes"])                
+            else:
+                npc_model:NPC = self.insert_repository.create_npc(NPC(
+                    name= npc["name"],
+                    occupation= npc["occupation"],
+                    base_personality= npc["base_personality"]                
+                ))
+                self.session.refresh(npc_model)
+
+                self.insert_repository.create_social_relationship(SocialRelationship(
+                    player_id= player_id,
+                    npc_id= npc_model.id,
+                    affection_level= npc["affection_level"],
+                    context_notes= npc["context_notes"],
+                    is_acquainted= False
+                ))
+
+
+
 
     def __llm_memory_narrative(self, ll_response:LlmResponse, llm_memory: LLMMemory, description:str) -> dict:
         
@@ -191,9 +230,6 @@ class NarrativeService:
             "status_dict": status_dict,
             "llm_response": LlmResponse(**diccionario_datos)
             }
-        
-
-
 
     def __get_milestones(self, player_id:UUID):
         story_milestones:List[StoryMilestone] = self.read_repository.get_story_milestones(player_id) 
@@ -204,18 +240,16 @@ class NarrativeService:
         milestones:list[str] = [m.milestone_name for m in story_milestones]
         return json.dumps(milestones)
 
-
-
-
     def __build_physical_status(self, description:str, player:Player) -> dict:
         physical_status: PhysicalStatus = self.read_repository.get_physical_status(player.id)
         llm_narrative_options:LLMNarrativeOptions = self.read_repository.get_llm_narrative_options(player.id, description)
 
         hp:int = self.__calculate_total(physical_status.hp, llm_narrative_options.hp)
+        hp= 100 if hp >100 else hp
         energy:int = self.__calculate_total(physical_status.energy, llm_narrative_options.energy)
         money:int = self.__calculate_total(player.money, llm_narrative_options.money)
         lucks:dict = self.__get_luck()
-        is_sick:bool = self.__get_sick(energy, lucks["luck_debuff"])
+        is_sick:bool = self.__get_sick(energy, lucks["luck_debuff"], hp)      
 
         return {
             "hp":hp,
@@ -231,9 +265,12 @@ class NarrativeService:
 
 
 
-    def __get_sick(self, energy:int, luck_debuff:int):
+    def __get_sick(self, energy:int, luck_debuff:int, hp:int):
         energy_ran:int = self.__get_value_random(0, energy, 0)
         luck_debuff_ran:int = self.__get_value_random(0, luck_debuff, 0)
+
+        if hp > 10:
+            return True
 
         return luck_debuff_ran > energy_ran
         

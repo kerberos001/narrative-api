@@ -47,3 +47,7 @@ class ReadRepository:
     
     def get_story_milestones_one(self, player_id:UUID, milestone_name:str)-> List[StoryMilestone] | None:
         return self.session.query(StoryMilestone).filter(StoryMilestone.player_id == player_id, StoryMilestone.milestone_name == milestone_name).first()
+
+    def get_npc_list(self, npc_names:List[str])-> List[NPC]:
+            return self.session.query(NPC)\
+            .filter(NPC.name.in_(npc_names)).all()

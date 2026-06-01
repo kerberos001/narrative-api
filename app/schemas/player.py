@@ -7,6 +7,6 @@ class Player(BaseModel):
     user_name: str
     age: int
     money: int
-    final_goal: str
+    final_goal: str=None
 
     model_config = ConfigDict(from_attributes=True)
