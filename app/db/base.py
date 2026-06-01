@@ -1,10 +1,11 @@
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
+from app.core.config import DATABASE_URL
 
 # 1. Define tu URL de conexión
 # Formato: postgresql://usuario:password@host:puerto/nombre_db
-SQLALCHEMY_DATABASE_URL = "postgresql://narrative_user:Password01@localhost:5432/rpg_narrative_db"
+SQLALCHEMY_DATABASE_URL = DATABASE_URL
 
 # 2. Crea el Engine
 # El engine es el conducto real a la base de datos

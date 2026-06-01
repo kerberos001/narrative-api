@@ -1,19 +1,34 @@
 version: '3.8'
 
 services:
+  # Base de datos Postgres
   postgres_db:
     image: postgres:15-alpine
     container_name: rpg_postgres_container
     restart: always
     environment:
-      POSTGRES_USER: narrative_user
-      POSTGRES_PASSWORD: Password01
-      POSTGRES_DB: rpg_narrative_db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "${DB_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./script.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./script.sql:/docker-entrypoint-initdb.d/init.sql 
+
+  # Tu API de Python
+  narrative_api:
+    build: .
+    container_name: rpg_backend_container
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      # Construimos la URL dinámicamente uniendo las variables del .env 
+      - DATABASE_URL=${DATABASE_URL}
+      - API_KEY=${API_KEY}
+    depends_on:
+      - postgres_db
 
 volumes:
   postgres_data:
