@@ -57,7 +57,7 @@ class NarrativeService:
 
 
 
-    def create_player(self, player:PlayerShema):
+    def create_player(self, player:PlayerShema) -> Player:
         try:
             physical_status = PhysicalStatusShema(
                 hp=100,
@@ -78,6 +78,8 @@ class NarrativeService:
             self.update_repository.set_player_goal(player_model.id, llm_response.final_goal)
 
             self.session.commit()
+
+            return player_model
             
         except Exception as e:
             self.session.rollback()
@@ -356,6 +358,7 @@ class NarrativeService:
         response = ai_router.generate(prompt, 0)
         
         json_limpio = response.replace("```json", "").replace("```", "").strip()
+
         print(json_limpio)
 
         self.insert_repository.create_ai_logs(AILog(player_id=player_id, prompt=prompt, response= json_limpio))

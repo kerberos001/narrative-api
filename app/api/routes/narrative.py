@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
-from app.schemas.player import Player
+from app.schemas.player import Player, PlayerCreate
 from app.schemas.llm_response import LlmResponse
 from app.services.narrative_service import NarrativeService
 
@@ -25,7 +25,7 @@ def get_player(username: str):
 
 
 @router.post("/create_player/")
-def create_user(player: Player):
+def create_user(player: PlayerCreate) -> Player:
     return service.create_player(player)
 
 
