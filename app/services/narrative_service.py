@@ -248,6 +248,7 @@ class NarrativeService:
 
         hp:int = self.__calculate_total(physical_status.hp, llm_narrative_options.hp)
         hp= 100 if hp >100 else hp
+        hp= 0 if hp <0 else hp
         energy:int = self.__calculate_total(physical_status.energy, llm_narrative_options.energy)
         money:int = self.__calculate_total(player.money, llm_narrative_options.money)
         lucks:dict = self.__get_luck()
@@ -271,7 +272,7 @@ class NarrativeService:
         energy_ran:int = self.__get_value_random(0, energy, 0)
         luck_debuff_ran:int = self.__get_value_random(0, luck_debuff, 0)
 
-        if hp > 10:
+        if hp < 10:
             return True
 
         return luck_debuff_ran > energy_ran
