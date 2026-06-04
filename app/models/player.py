@@ -33,6 +33,10 @@ class Player(Base):
 
     final_goal = Column(Text)
 
+    category_id = Column(Integer, nullable=False)
+
+    status = Column(String(1), nullable=False)
+
     created_at = Column(
         TIMESTAMP,
         server_default=func.now()

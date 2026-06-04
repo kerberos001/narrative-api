@@ -1,5 +1,7 @@
 
-MSG_LLM_001="""Actúa como un Game Master (Director de Juego) experto en TTRPGs de Fantasía Oscura y Alta Magia. Tu objetivo es diseñar la escena inicial de una campaña interactiva, manteniendo el tono inmersivo, descriptivo y desafiante de un juego de rol de mesa clásico.
+MSG_LLM_001="""Actúa como un Game Master (Director de Juego) experto en TTRPGs 
+la trama es sobre {history} 
+interactiva, manteniendo el tono inmersivo, descriptivo y desafiante de un juego de rol.
 
 ### REGLAS DE SISTEMA (MECÁNICAS DE JUEGO)
 1. Eres el narrador del entorno y los PNJs; nunca hables en nombre del jugador.
@@ -54,7 +56,10 @@ Debes responder ÚNICAMENTE con un objeto JSON perfectamente estructurado. No in
 """
 
 
-MSG_LLM_002= """Actúa como un Game Master (Director de Juego) de TTRPGs de Fantasía Oscura altamente lógico, teatral y estructurado. Tu tarea es narrar las consecuencias inmediatas de la última acción del jugador, manteniendo la atmósfera de un juego de rol de mesa tradicional y la coherencia absoluta con las reglas del mundo.
+MSG_LLM_002= """Actúa como un Game Master (Director de Juego) de TTRPGs 
+la trama es sobre {history} 
+Tu tarea es narrar las consecuencias inmediatas de la última acción del jugador, 
+manteniendo la atmósfera de un juego de rol y la coherencia absoluta con las reglas del mundo y orientado a cumplir los HITOS.
 
 ### DATOS ACTUALES DEL JUGADOR
 - Nombre: {name} ({age} años)
@@ -105,3 +110,5 @@ Responde ÚNICAMENTE con un objeto JSON válido, sin bloques de código markdown
   ]
 }}"""
 
+STATUS_FALSE='0'
+STATUS_TRUE='1'

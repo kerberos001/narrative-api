@@ -45,3 +45,11 @@ def get_story_milestones(player: Player):
 @router.post("/status/")
 def get_status(player: Player):
     return service.get_status(player)
+
+@router.post("/category/")
+def get_category():
+    return service.get_category()
+
+@router.post("/finish/")
+def set_player_fin(player: Player):
+    return service.set_player_fin(player)

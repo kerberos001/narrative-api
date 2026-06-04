@@ -23,6 +23,16 @@ class UpdateRepository:
         print("set_player")
         
         return player
+    
+    def set_player_fin(self, player_id:UUID, status:str)-> Player | None:
+        player:Player = self.session.query(Player).filter(Player.id == player_id).first()
+        if player == None:
+            return None
+        
+        player.status = status
+        print("set_player_fin")
+        
+        return player
 
     def set_player_goal(self, player_id:UUID, final_goal:str)-> Player | None:
         player:Player = self.session.query(Player).filter(Player.id == player_id).first()

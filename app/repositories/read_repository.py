@@ -9,6 +9,7 @@ from app.models.llm_narrative_options import LLMNarrativeOptions
 from app.models.physical_status import PhysicalStatus
 from app.models.social_relationship import SocialRelationship
 from app.models.npc import NPC
+from app.models.category import Category
 from typing import List
 
 class ReadRepository:
@@ -17,10 +18,10 @@ class ReadRepository:
         self.session = session
 
     def get_player_by_id(self, player_id:UUID)-> Player | None:
-        return self.session.query(Player).filter(Player.id == player_id).first()
+        return self.session.query(Player).filter(Player.id == player_id, Player.status == '1').first()
 
     def get_player_by_user_name(self, user_name: str)-> Player | None:
-        return self.session.query(Player).filter(Player.user_name == user_name).first()
+        return self.session.query(Player).filter(Player.user_name == user_name, Player.status == '1').first()
     
     def get_llm_memory(self, player_id:UUID)-> LLMMemory | None:
         return self.session.query(LLMMemory).filter(LLMMemory.player_id == player_id).first()
@@ -51,3 +52,9 @@ class ReadRepository:
     def get_npc_list(self, npc_names:List[str])-> List[NPC]:
             return self.session.query(NPC)\
             .filter(NPC.name.in_(npc_names)).all()
+    
+    def get_category_all(self)->List[Category]:
+        return self.session.query(Category).all()
+    
+    def get_category(self, id:int)-> Category | None:
+        return self.session.query(Category).filter(Category.id == id).first()

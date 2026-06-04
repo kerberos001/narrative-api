@@ -14,7 +14,8 @@ services:
       - "${DB_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./script.sql:/docker-entrypoint-initdb.d/init.sql 
+      - ./script.sql:/docker-entrypoint-initdb.d/01_init.sql 
+      - ./insert_category.sql:/docker-entrypoint-initdb.d/02_inserts.sql
 
   # Tu API de Python
   narrative_api:

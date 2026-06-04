@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 import random
+from collections import defaultdict
 from fastapi.encoders import jsonable_encoder
 from typing import Dict, List
 from app.db.base import SessionLocal
@@ -16,13 +17,14 @@ from app.models.llm_narrative_options import LLMNarrativeOptions
 from app.models.npc import NPC
 from app.models.social_relationship import SocialRelationship
 from app.models.ai_logs import AILog
+from app.models.category import Category
 from app.schemas.physical_status import PhysicalStatus as PhysicalStatusShema
 from app.schemas.story_milestones import StoryMilestone as StoryMilestoneShema
 from app.schemas.player import Player as PlayerShema
 from app.schemas.llm_response import LlmResponse
 from app.schemas.llm_memory import LLMMemory as LLMMemoryShema
 from app.api.routes.ai_router import AIRouter
-from app.core.constants import MSG_LLM_001, MSG_LLM_002
+from app.core.constants import MSG_LLM_001, MSG_LLM_002, STATUS_FALSE
 from sqlalchemy.dialects.postgresql import UUID
 
 class NarrativeService:
@@ -54,7 +56,31 @@ class NarrativeService:
         status["story_milestone"] = story_milestones
 
         return status
+    
+    def get_category(self):
+        categories:List[Category] = self.read_repository.get_category_all()        
+        category_type:{str, Category} = { c.type: c for c in categories }
 
+        categories_dict = defaultdict(list)
+
+        for cat in categories:
+            if cat.parent_type is not None:
+                parent_cat = category_type.get(cat.parent_type)
+                if parent_cat:
+                    categories_dict[parent_cat].append(cat)
+            else:
+                if cat not in categories_dict:
+                    categories_dict[cat] = []
+
+        respuesta_serializable = []
+
+        for parent, children in categories_dict.items():
+            respuesta_serializable.append({
+                "parent": parent,   
+                "children": children 
+            })
+            
+        return respuesta_serializable
 
 
     def create_player(self, player:PlayerShema) -> Player:
@@ -69,7 +95,9 @@ class NarrativeService:
             self.insert_repository.create_player(player_model)
             self.session.refresh(player_model)
 
-            llm_response:LlmResponse = self.__init_narative(player_model.id, player, physical_status)
+            category:Category = self.read_repository.get_category(player.category_id)
+
+            llm_response:LlmResponse = self.__init_narative(player_model.id, player, physical_status, category)
 
             self.__create_physical_status(player_model.id, physical_status)
             self.__create_story_milestones(player_model.id, llm_response)
@@ -127,6 +155,17 @@ class NarrativeService:
         story_milestones_list:List[StoryMilestone] = self.read_repository.get_story_milestones(player.id)
         return story_milestones_list
 
+    def set_player_fin(self, player: PlayerShema):
+        try:
+            _player:Player = self.update_repository.set_player_fin(player.id, STATUS_FALSE)
+            self.session.commit()
+
+            return _player
+
+        except Exception as e:
+            self.session.rollback()
+            print(f"Error detectado: {e}")
+            raise e
 
     def __build_narrative(self, player_id:UUID, data:dict, description:str):
         try:
@@ -208,6 +247,7 @@ class NarrativeService:
         npc_list:List[NPC] = self.read_repository.get_npc(ll_response.player_id)        
         status_dict:dict = self.__build_physical_status(description, player)
         milestones:str = self.__get_milestones(ll_response.player_id)
+        category:Category = self.read_repository.get_category(player.category_id)
 
         npc_list_encoded = jsonable_encoder(npc_list, exclude={"id"})
 
@@ -216,7 +256,7 @@ class NarrativeService:
                                   hp= status_dict["hp"], energy= status_dict["energy"], is_sick= status_dict["is_sick"],
                                   milestones= milestones, contexto_resumen= llm_memory.narrative_summary,
                                   reglas_del_mundo= llm_memory.world_rules, opcion= description, options= json.dumps(llm_memory.options),
-                                  npc= json.dumps(npc_list_encoded)
+                                  npc= json.dumps(npc_list_encoded), history =category.description
                                   )  
         print(prompt)
         ai_router = AIRouter() 
@@ -351,9 +391,9 @@ class NarrativeService:
             self.insert_repository.create_story_milestones(story_milestone_model)
 
 
-    def __init_narative(self, player_id:UUID, player:PlayerShema, physical_status: PhysicalStatusShema) -> LlmResponse:
+    def __init_narative(self, player_id:UUID, player:PlayerShema, physical_status: PhysicalStatusShema, category:Category) -> LlmResponse:
         prompt = MSG_LLM_001.format(name= player.name, age= player.age, money= player.money, goal= player.final_goal, 
-                                   hp= physical_status.hp, energy= physical_status.energy, is_sick= physical_status.is_sick)       
+                                   hp= physical_status.hp, energy= physical_status.energy, is_sick= physical_status.is_sick, history= category.description)       
         print(prompt)
         ai_router = AIRouter() 
         response = ai_router.generate(prompt, 0)

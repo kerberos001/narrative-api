@@ -8,8 +8,9 @@ class Player(BaseModel):
     user_name: str
     age: int
     money: int
+    status: str = '1'  
     final_goal: Optional[str] = None
-
+    category_id: Optional[int] = None
     model_config = ConfigDict(from_attributes=True)
 
 class PlayerCreate(BaseModel):
@@ -18,3 +19,5 @@ class PlayerCreate(BaseModel):
     age: int
     money: int = 0                  
     final_goal: Optional[str] = None
+    category_id: int
+    status: str = '1'  
